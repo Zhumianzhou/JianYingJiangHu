@@ -1465,11 +1465,14 @@
   }
 
   function finish(win) {
+    /* 总分口径只算一次：结算面板、段位、英雄榜都用同一个数，
+     * 否则金币与击杀加成会进分数、却不进段位判断。 */
+    const total = G.score + G.coins * 2 + G.kills * 10;
     const rec = {
-      score: G.score + G.coins * 2 + G.kills * 10,
+      score: total,
       layer: G.layer, coins: G.coins, kills: G.kills,
       time: G.time, win: !!win, maxCombo: G.maxCombo,
-      rank: NS.rankOf(G.score).name
+      rank: NS.rankOf(total).name
     };
     NS.Save.submit(rec);
     G.state = 'result';
