@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>剑影江湖 · 轻功跑酷 Roguelike</title>
+<meta name="description" content="国潮重彩武侠轻功跑酷：二段跳、飞檐走壁，随机江湖八重，秘籍三选一，生成战绩海报。">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <div class="scroll-frame">
+    <header class="topbar">
+      <div class="brand">
+        <span class="seal">剑</span>
+        <div class="brand-txt">
+          <h1>剑影江湖</h1>
+          <p>轻功跑酷 · 随机江湖八重</p>
+        </div>
+      </div>
+      <nav class="tools">
+        <button class="tool" data-panel="help">江湖规矩</button>
+        <button class="tool" data-panel="rank">英雄榜</button>
+        <button class="tool" data-panel="achv">功名录</button>
+        <button class="tool icon" id="btn-audio" title="音效">♪</button>
+      </nav>
+    </header>
+
+    <div class="stage" id="stage">
+      <canvas id="game"></canvas>
+
+      <div class="hud" id="hud">
+        <div class="hud-left">
+          <div class="hp" id="hud-hp"></div>
+          <div class="mp" id="hud-mp"></div>
+          <div class="potion">药 <b id="hud-potion">2</b></div>
+          <div class="charms" id="hud-charms"></div>
+        </div>
+        <div class="hud-mid">
+          <div class="layer-name" id="hud-layer">第一重</div>
+          <div class="layer-theme" id="hud-theme">客栈</div>
+        </div>
+        <div class="hud-right">
+          <div class="coin"><i></i><span id="hud-coin">0</span></div>
+          <div class="combo" id="hud-combo">0 连</div>
+          <div class="time" id="hud-time">00:00</div>
+        </div>
+      </div>
+
+      <div class="bossbar hidden" id="bossbar">
+        <div class="bname" id="boss-name">铁掌帮主</div>
+        <div class="bbar"><i id="boss-hp"></i></div>
+        <div class="bphase" id="boss-phase">第一阶段</div>
+      </div>
+
+      <div class="modbar" id="modbar"></div>
+
+      <div class="overlay" id="overlay">
+        <!-- 开场 / 玩法 / 英雄榜 / 功名录 / 秘籍三选一 / 结算 / 海报 -->
+      </div>
+    </div>
+
+    <div class="touch" id="touch">
+      <div class="tpad">
+        <button class="tbtn" data-k="left">◀</button>
+        <button class="tbtn" data-k="right">▶</button>
+      </div>
+      <div class="tpad">
+        <button class="tbtn jump" data-k="jump">轻功</button>
+        <button class="tbtn atk" data-k="atk">斩</button>
+        <button class="tbtn qi" data-k="qi">剑气</button>
+        <button class="tbtn pot" data-k="pot">药</button>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <span>键盘：<b>A/D</b> 或 <b>←/→</b> 移动 · <b>空格</b> 跳跃 / 二段跳 · 贴墙滑行再按空格即<b>飞檐走壁</b> · <b>P</b> 暂停 · <b>R</b> 重走本关</span>
+      <span class="dot">·</span>
+      <span>战斗：<b>左键</b> 平斩（连点三段）· <b>按住 W/↑ + 左键</b> 上斩 · <b>空中按住 S/↓ + 左键</b> 下劈（踩怪反弹）· <b>右键按住</b> 蓄力剑气（按角色朝向发射）· <b>Q</b> 服药 · <b>E</b> 驿站歇脚</span>
+    </footer>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/level.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
