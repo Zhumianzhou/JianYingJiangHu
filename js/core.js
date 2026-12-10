@@ -111,8 +111,36 @@ window.JY = window.JY || {};
   const KEY = 'jyjh_save_v1';
   const DEF = { top: [], ach: {}, plays: 0, coins: 0, best: 0, audio: true, bgm: true };
 
+  /* 契约见 docs/api.md：字段、类型、范围、失败种类都以那份文件为准 */
+  const INT = v => typeof v === 'number' && isFinite(v) && Math.floor(v) === v;
+  const REC_FIELDS = [
+    ['score', 'int', 0, 999999],
+    ['layer', 'int', 1, 8],
+    ['coins', 'int', 0, 9999],
+    ['kills', 'int', 0, 9999],
+    ['time', 'num', 0, 86400],
+    ['maxCombo', 'int', 0, 9999]
+  ];
+
+  function checkRec(rec) {
+    if (!rec || typeof rec !== 'object') return { code: 'INVALID_RECORD', field: '*' };
+    for (const [f, kind, lo, hi] of REC_FIELDS) {
+      const v = rec[f];
+      if (v === undefined) return { code: 'INVALID_RECORD', field: f };
+      const okType = kind === 'int' ? INT(v) : (typeof v === 'number' && isFinite(v));
+      if (!okType) return { code: 'INVALID_RECORD', field: f };
+      if (v < lo || v > hi) return { code: 'OUT_OF_RANGE', field: f };
+    }
+    if (typeof rec.win !== 'boolean') return { code: 'INVALID_RECORD', field: 'win' };
+    if (typeof rec.rank !== 'string' || !rec.rank) return { code: 'INVALID_RECORD', field: 'rank' };
+    /* 段位必须与分数同源，不允许调用方自行指定一个对不上的名字 */
+    if (rec.rank !== NS.rankOf(rec.score).name) return { code: 'INVALID_RECORD', field: 'rank' };
+    return null;
+  }
+
   NS.Save = {
     data: null,
+    lastError: null,
     load() {
       let d = {};
       try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { d = {}; }
@@ -121,18 +149,47 @@ window.JY = window.JY || {};
       if (!this.data.ach) this.data.ach = {};
       return this.data;
     },
-    save() { try { localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) { } },
+    /* 写盘成功返回 true；失败返回 false 并把原因留在 lastError，不再静默吞掉 */
+    save() {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(this.data));
+        this.lastError = null;
+        return true;
+      } catch (e) {
+        this.lastError = (e && e.name) || 'WRITE_FAILED';
+        return false;
+      }
+    },
     submit(rec) {
-      const d = this.data;
-      d.plays++;
-      d.coins += rec.coins;
-      if (rec.score > d.best) d.best = rec.score;
+      const bad = checkRec(rec);
+      if (bad) return { ok: false, code: bad.code, field: bad.field };
+
+      /* 先在新对象上算好，落盘成功才替换内存态：失败时页面上的榜单与重启后一致 */
+      const cur = this.data;
+      const next = {
+        top: cur.top.map(x => ({ s: x.s, l: x.l, c: x.c, r: x.r, d: x.d })),
+        ach: Object.assign({}, cur.ach),
+        plays: cur.plays + 1,
+        coins: cur.coins + rec.coins,
+        best: Math.max(cur.best, rec.score),
+        audio: cur.audio,
+        bgm: cur.bgm
+      };
       const row = { s: rec.score, l: rec.layer, c: rec.coins, r: rec.rank, d: new Date().toISOString().slice(0, 10) };
-      d.top.push(row);
-      d.top.sort((a, b) => b.s - a.s);
-      d.top = d.top.slice(0, 5);
-      this.save();
-      return d.top.indexOf(row);
+      next.top.push(row);
+      next.top.sort((a, b) => b.s - a.s);
+      next.top = next.top.slice(0, 5);
+      const index = next.top.indexOf(row);
+
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch (e) {
+        this.lastError = (e && e.name) || 'WRITE_FAILED';
+        return { ok: false, code: 'STORAGE_UNAVAILABLE', field: null };
+      }
+      this.data = next;
+      this.lastError = null;
+      return { ok: true, index: index, record: { s: row.s, l: row.l, c: row.c, r: row.r, d: row.d } };
     },
     unlock(id) {
       if (this.data.ach[id]) return false;

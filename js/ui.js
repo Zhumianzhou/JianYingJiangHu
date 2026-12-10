@@ -200,15 +200,26 @@
   }
 
   /* ---------- 结算 ---------- */
+  const SAVE_FAIL_TEXT = {
+    STORAGE_UNAVAILABLE: '浏览器存储不可用（无痕模式或空间已满）',
+    INVALID_RECORD: '本局数据不完整',
+    OUT_OF_RANGE: '本局数据超出范围'
+  };
+
   function showResult(data) {
     const r = data.rec;
     const rk = NS.rankOf(r.score);
     const t = Math.floor(r.time);
     const mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
+    /* 存档失败必须让玩家看见，不能静默丢成绩（报告 04 的 T6） */
+    const warn = data.saved === false
+      ? `<div class="save-warn" id="save-warn">本局成绩未能保存：${SAVE_FAIL_TEXT[data.saveCode] || '浏览器存储不可用'}。刷新后不会出现在英雄榜。</div>`
+      : '';
     show(`
       <div class="panel">
         <h3>${r.win ? '名动天下' : '力竭倒下'}</h3>
         <div class="sub">${r.win ? '八重走尽，剑影长存' : '铜钱散落江湖，回去可取'}</div>
+        ${warn}
         <div class="rank-badge"><b>${rk.name}</b><span>${rk.desc}</span></div>
         <div class="stats">
           <div class="big"><span>总分</span><b>${r.score}</b></div>

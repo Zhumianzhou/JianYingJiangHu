@@ -1474,10 +1474,10 @@
       time: G.time, win: !!win, maxCombo: G.maxCombo,
       rank: NS.rankOf(total).name
     };
-    NS.Save.submit(rec);
+    const saved = NS.Save.submit(rec);
     G.state = 'result';
     NS.Audio.stopBgm();
-    emit('result', { rec, rankIdx: 0 });
+    emit('result', { rec, rankIdx: 0, saved: saved.ok, saveCode: saved.code || null });
   }
 
   function unlock(id) {
@@ -2600,6 +2600,13 @@
     setKey(k, v) {
       if (k === 'jump' && v && !input.jump) input.jumpQueued = true;
       input[k] = v;
+    },
+    /* 测试钩子：手动推进一帧。无头环境下 rAF 不随虚拟时间走，
+     * 测试需要确定性步进时用它，正常游戏不调用。 */
+    step(dt) {
+      const d = Math.max(0, Math.min(dt || 1 / 60, .05));
+      if (G.state === 'play' || G.state === 'intro') { update(d); return true; }
+      return false;
     },
     swing, drink,
     startCharge() { if (G.state === 'play') { player.charging = true; player.charge = 0; } },
