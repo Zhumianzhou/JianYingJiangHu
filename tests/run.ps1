@@ -7,6 +7,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Edge writes UTF-8; without this PS decodes native stdout with the OEM codepage
+# and the Chinese in the test details comes out double-encoded.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
 $gameRoot = Split-Path -Parent $PSScriptRoot
 $edge = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 if (-not (Test-Path $edge)) { $edge = "C:\Program Files\Microsoft\Edge\Application\msedge.exe" }
