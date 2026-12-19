@@ -29,12 +29,12 @@
 {
   "ok": true,
   "index": 0,
-  "record": { "s": 1200, "l": 3, "c": 5, "r": "小有名气", "d": "2026-12-10" }
+  "record": { "s": 1200, "l": 3, "c": 5, "k": 2, "r": "小有名气", "d": "2026-12-10" }
 }
 ```
 
 - `index`：本局在 TOP5 中的位次，0 ~ 4；未进前五为 `-1`
-- `record`：落盘的行，字段固定为 `s`(score) / `l`(layer) / `c`(coins) / `r`(rank) / `d`(日期 `YYYY-MM-DD`)
+- `record`：落盘的行，字段固定为 `s`(score) / `l`(layer) / `c`(coins) / `k`(kills) / `r`(rank) / `d`(日期 `YYYY-MM-DD`)；`top` 里已有的旧行在后续提交时也保留 `k`，缺省按 `0` 处理
 
 成功时同时完成：`plays += 1`、`coins += rec.coins`、`best = max(best, rec.score)`、`top` 按 `s` 降序保留前 5。
 

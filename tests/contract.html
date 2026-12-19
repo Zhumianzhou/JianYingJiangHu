@@ -59,7 +59,7 @@
       ok('C1.1', r1 && r1.ok === true, 'ok=' + (r1 && r1.ok));
       ok('C1.2', typeof r1.index === 'number' && r1.index >= -1 && r1.index <= 4, 'index=' + r1.index);
       var rc = r1.record || {};
-      ok('C1.3', rc.s === 1200 && rc.l === 3 && rc.c === 5 && rc.r === '小有名气' && /^\d{4}-\d{2}-\d{2}$/.test(rc.d || ''),
+      ok('C1.3', rc.s === 1200 && rc.l === 3 && rc.c === 5 && rc.k === 2 && rc.r === '小有名气' && /^\d{4}-\d{2}-\d{2}$/.test(rc.d || ''),
         'record=' + JSON.stringify(rc));
       ok('C1.4', S.data.plays === 1 && S.data.best === 1200 && S.data.coins === 5,
         'plays=' + S.data.plays + ' best=' + S.data.best + ' coins=' + S.data.coins);
@@ -105,6 +105,14 @@
       var p2 = JSON.parse(w.localStorage.getItem('jyjh_save_v1') || 'null');
       ok('C7.1', !!p2 && p2.top.length === 1 && p2.plays === 1,
         '盘上仍是最初那 1 条，plays=' + (p2 && p2.plays));
+
+      /* ---- C8 第二次提交后旧记录的斩杀数 k 不丢 ---- */
+      var rec2 = validRec(); rec2.score = 1300; rec2.kills = 7; rec2.rank = '小有名气';
+      var r8 = S.submit(rec2);
+      var t2 = (S.data.top || []);
+      var oldRow = t2.filter(function (x) { return x.s === 1200; })[0] || {};
+      var newRow = t2.filter(function (x) { return x.s === 1300; })[0] || {};
+      ok('C8.1', r8.ok === true && oldRow.k === 2 && newRow.k === 7, '两次提交后 k：1200=' + oldRow.k + ' 1300=' + newRow.k);
     } catch (e) {
       ok('C9', false, '异常 ' + (e && e.name) + ': ' + (e && e.message));
     }

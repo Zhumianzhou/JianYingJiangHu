@@ -167,7 +167,7 @@ window.JY = window.JY || {};
       /* 先在新对象上算好，落盘成功才替换内存态：失败时页面上的榜单与重启后一致 */
       const cur = this.data;
       const next = {
-        top: cur.top.map(x => ({ s: x.s, l: x.l, c: x.c, r: x.r, d: x.d })),
+        top: cur.top.map(x => ({ s: x.s, l: x.l, c: x.c, k: x.k || 0, r: x.r, d: x.d })),
         ach: Object.assign({}, cur.ach),
         plays: cur.plays + 1,
         coins: cur.coins + rec.coins,
@@ -175,7 +175,7 @@ window.JY = window.JY || {};
         audio: cur.audio,
         bgm: cur.bgm
       };
-      const row = { s: rec.score, l: rec.layer, c: rec.coins, r: rec.rank, d: new Date().toISOString().slice(0, 10) };
+      const row = { s: rec.score, l: rec.layer, c: rec.coins, k: rec.kills, r: rec.rank, d: new Date().toISOString().slice(0, 10) };
       next.top.push(row);
       next.top.sort((a, b) => b.s - a.s);
       next.top = next.top.slice(0, 5);
@@ -189,7 +189,7 @@ window.JY = window.JY || {};
       }
       this.data = next;
       this.lastError = null;
-      return { ok: true, index: index, record: { s: row.s, l: row.l, c: row.c, r: row.r, d: row.d } };
+      return { ok: true, index: index, record: { s: row.s, l: row.l, c: row.c, k: row.k, r: row.r, d: row.d } };
     },
     unlock(id) {
       if (this.data.ach[id]) return false;
