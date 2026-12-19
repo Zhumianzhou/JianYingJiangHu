@@ -118,6 +118,42 @@
       ok('T5b', !!rec && rec.r === J.rankOf(rec.s).name,
         '榜单 ' + (rec ? rec.s + '/' + rec.r : 'null') + ' 期望段位=' + (rec ? J.rankOf(rec.s).name : 'n/a'));
 
+      /* ---- T5c/T5d 英雄榜高亮：按存档返回的实际位次，不进前五不高亮 ---- */
+      var topHigh = [9000, 8000, 7000, 6000, 5000].map(function (s) {
+        return { s: s, l: 8, c: 10, k: 3, r: J.rankOf(s).name, d: '2026-12-19' };
+      });
+      J.Save.data.top = topHigh.slice();
+      J.Save.data.plays = 5;
+      api.start();
+      await wait(60);
+      api.begin();
+      await wait(60);
+      G.score = 100; G.coins = 0; G.kills = 0;
+      api.abort();
+      await wait(120);
+      var ovR = w.document.getElementById('overlay');
+      var rankBtn = ovR.querySelector('[data-act="rank"]');
+      if (rankBtn) rankBtn.click();
+      await wait(80);
+      var meRows = ovR.querySelectorAll('.row.me').length;
+      ok('T5c', meRows === 0, '低分不进前五：高亮行数=' + meRows + ' top 首条=' + (J.Save.data.top[0] || {}).s);
+
+      J.Save.data.top = topHigh.slice(0, 4);
+      api.start();
+      await wait(60);
+      api.begin();
+      await wait(60);
+      G.score = 8500; G.coins = 0; G.kills = 0;
+      api.abort();
+      await wait(120);
+      var ovR2 = w.document.getElementById('overlay');
+      var rankBtn2 = ovR2.querySelector('[data-act="rank"]');
+      if (rankBtn2) rankBtn2.click();
+      await wait(80);
+      var me = ovR2.querySelector('.row.me');
+      var meNo = me ? me.querySelector('.no').innerText.trim() : 'none';
+      ok('T5d', meNo === '2', '8500 分排第 2：高亮行号=' + meNo);
+
       /* ---- T6 存储写失败 → 提示并回滚 ---- */
       var plays0 = J.Save.data.plays, top0 = J.Save.data.top.length;
       var restore = throwOnWrite();

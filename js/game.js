@@ -1477,7 +1477,7 @@
     const saved = NS.Save.submit(rec);
     G.state = 'result';
     NS.Audio.stopBgm();
-    emit('result', { rec, rankIdx: 0, saved: saved.ok, saveCode: saved.code || null });
+    emit('result', { rec, rankIdx: saved.ok ? saved.index : -1, saved: saved.ok, saveCode: saved.code || null });
   }
 
   function unlock(id) {
