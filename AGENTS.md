@@ -6,7 +6,7 @@
 
 | 编号 | 规则（必须 / 禁止） | 由哪项检查把关 | 来自哪次问题 |
 |---|---|---|---|
-| R1 | 允许改动的范围：只能改 `index.html`、`styles.css`、`js/`、`docs/`、`tests/`、`tools/`、`README.md`、`AGENTS.md`、`CONTEXT.md`、`.githooks/pre-commit`；新增文件也只能放这些位置 | `tests/rulecheck.ps1` 比对暂存区 / 工作区路径，越界打印 `[FAIL] R1 outside allowlist: <路径>` 并以非 0 退出 | 报告 07 写启动说明时把首屏按钮名写成"起身上路"，助手还顺手改了 CONTEXT.md；需要白名单限定"只改 docs/start.md 与 CONTEXT.md 指定段落" |
+| R1 | 允许改动的范围：只能改 `index.html`、`styles.css`、`js/`、`docs/`、`tests/`、`tools/`、`README.md`、`AGENTS.md`、`CONTEXT.md`、`.githooks/pre-commit`；新增文件也只能放这些位置 | `tests/rulecheck.ps1` 比对暂存区 / 工作区路径，越界打印 `[FAIL] R1 outside allowlist: <路径>` 并以非 0 退出 | 报告 07 写启动说明时把首屏按钮名写成"起身上路"（实际"入 江 湖"）；需要白名单限定"只改 docs/start.md 与 CONTEXT.md 指定段落" |
 | R2 | 禁止改动的地方：不得手改 `.git/` 内部；`tests/rulecheck.ps1`、`tests/gate.ps1`、`.githooks/pre-commit` 只能在"纯 harness 提交"里改（暂存文件全部属于规则 / 门禁 / 文档本身）；不得删除检查项或放松断言；`tests/baseline.json` 只能调高不能调低 | `tests/rulecheck.ps1` 的 R2 路径判定与断言基线对照（相对 HEAD 只能升）；"是否真的写了理由"没有自动检查，靠自觉 | 报告 07 合并后门禁首跑 FAIL（字段比对漏了 win/rank），修 `tests/gate.ps1` 必须单独提交并写理由，防"改门禁到绿" |
 | R3 | 密钥与依赖禁令：不得写入口令、密钥、令牌（私钥块、AKIA、`sk-` 形态、password / token 赋值）；不得引入第三方依赖：不得新增 `package.json` / 锁文件 / `node_modules/`，页面与脚本不得新增外链脚本或 `fetch` / `XHR` / `WebSocket` 请求 | `tests/rulecheck.ps1` 扫暂存区 / 全量文本的密钥正则（`tests/rulecheck.ps1` 自身除外，因含正则字面量）；依赖文件与外链按新增行检查 | 报告 05 约定"零依赖、离线可跑、凭证不入库"；工具边界拒绝 `read_env` / `read_cookie` |
 | R4 | 一次改动怎样算通过：提交前跑 `powershell -ExecutionPolicy Bypass -File tests\gate.ps1`，必须看到 `GATE PASS` 且退出码 0；`pre-commit` 钩子自动跑 `tests/rulecheck.ps1 -Staged`，非 0 就拒绝提交 | `tests/gate.ps1` 串联规则检查 + 四套测试 + 字段一致性；`.githooks/pre-commit` 调 `rulecheck.ps1` | 报告 05 改 `core.js` 时整段替换误删 `NS.Save.load()`，启动抛错、首页却照常显示，只有跑测试才暴露；报告 04 的 T6 漏测存储写失败 |
