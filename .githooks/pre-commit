@@ -1,0 +1,9 @@
+#!/bin/sh
+# pre-commit hook: run the harness rule check on staged changes.
+# Install once in the repo root: git config core.hooksPath .githooks
+PS=/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+if [ ! -x "$PS" ]; then
+  PS=powershell.exe
+fi
+"$PS" -NoProfile -ExecutionPolicy Bypass -File "tests/rulecheck.ps1" -Staged
+exit $?

@@ -1,6 +1,6 @@
-# tests/gate.ps1 - run all test pages and check docs/api.md fields against core.js
+# tests/gate.ps1 - quality gate: rule check + all test pages + docs/api.md fields
 # Usage: powershell -ExecutionPolicy Bypass -File tests\gate.ps1
-# Exit 0 only when every page reports fail=0 and the field tables match.
+# Exit 0 only when the rule check passes, every page reports fail=0 and the field tables match.
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -8,9 +8,17 @@ $OutputEncoding = [System.Text.Encoding]::UTF8
 
 $gameRoot = Split-Path -Parent $PSScriptRoot
 $runPs1 = Join-Path $PSScriptRoot 'run.ps1'
+$rulePs1 = Join-Path $PSScriptRoot 'rulecheck.ps1'
 $pages = @('smoke.html', 'contract.html', 'tool.html', 'regress.html')
 $bad = 0
 
+# step 1: harness rule check (scope / secret / dependency / assertion baseline)
+Write-Host "[1/3] RULE CHECK"
+& powershell -ExecutionPolicy Bypass -File $rulePs1 -Gate
+if ($LASTEXITCODE -ne 0) { $bad++ }
+
+# step 2: four test pages
+Write-Host "[2/3] TEST PAGES"
 foreach ($p in $pages) {
     $lastFile = Join-Path $PSScriptRoot '_last-run.txt'
     if (Test-Path $lastFile) { Remove-Item $lastFile -Force -ErrorAction SilentlyContinue }
@@ -23,10 +31,16 @@ foreach ($p in $pages) {
     }
     Write-Host ("{0,-14} exit={1}  {2}" -f $p, $code, $sum)
     # pass=0 would mean the page produced no assertions at all: treat as failure
-    if ($code -ne 0 -or $sum -notmatch 'pass=([1-9][0-9]*)\|fail=0') { $bad++ }
+    if ($code -ne 0 -or $sum -notmatch 'pass=([1-9][0-9]*)\|fail=0') {
+        $bad++
+        if (Test-Path $lastFile) {
+            Get-Content $lastFile -Encoding UTF8 | Where-Object { $_ -match '\|FAIL\|' } | ForEach-Object { Write-Host ("    " + $_) }
+        }
+    }
 }
 
-# field table in docs/api.md vs REC_FIELDS in js/core.js
+# step 3: field table in docs/api.md vs REC_FIELDS in js/core.js
+Write-Host "[3/3] FIELD TABLE"
 $apiPath = Join-Path (Join-Path $gameRoot 'docs') 'api.md'
 $corePath = Join-Path (Join-Path $gameRoot 'js') 'core.js'
 $api = Get-Content $apiPath -Raw -Encoding UTF8

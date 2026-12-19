@@ -49,7 +49,9 @@
 - **工具只读**：`tools/game-tool.js` 只允许读状态与摘要，不允许改状态、注入按键、读原始存储键、读项目外路径。
 - **无头环境用 `step()`**：`JY.api.step(dt)` 是测试钩子，手动推进一帧，正常游戏不调用。
 - **启动说明以 `docs/start.md` 为准**：安装 / 配置 / 启动 / 停止四步；首屏按钮是「入 江 湖」。
-- **提交前跑门禁**：`powershell -ExecutionPolicy Bypass -File tests\gate.ps1`，四套测试（smoke / contract / tool / regress）全绿且 `docs/api.md` 字段表与 `core.js` 校验表一致才放行。
+- **规则写在 `AGENTS.md`**：允许改动范围、禁止区、密钥与依赖禁令、完成定义、存档字段、工具只读六条，每条对应检查写在规则表里；没有自动检查的靠自觉项也如实标注。改规则先改 `AGENTS.md` 再改 `tests/rulecheck.ps1`。
+- **提交前钩子**：`.githooks/pre-commit` 调 `tests/rulecheck.ps1 -Staged`；安装一次 `git config core.hooksPath .githooks`（见 `README.md`）。断言条数基线在 `tests/baseline.json`，新增测试只能调高不能调低。
+- **提交前跑门禁**：`powershell -ExecutionPolicy Bypass -File tests\gate.ps1`，依次为规则检查（范围/密钥/依赖/断言基线）+ 四套测试（smoke / contract / tool / regress）+ `docs/api.md` 字段表与 `core.js` 校验表一致，全部通过才输出 `GATE PASS`。
 
 ## 不做
 
