@@ -1,0 +1,50 @@
+# tests/gate.ps1 - run all test pages and check docs/api.md fields against core.js
+# Usage: powershell -ExecutionPolicy Bypass -File tests\gate.ps1
+# Exit 0 only when every page reports fail=0 and the field tables match.
+
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
+$gameRoot = Split-Path -Parent $PSScriptRoot
+$runPs1 = Join-Path $PSScriptRoot 'run.ps1'
+$pages = @('smoke.html', 'contract.html', 'tool.html', 'regress.html')
+$bad = 0
+
+foreach ($p in $pages) {
+    & powershell -ExecutionPolicy Bypass -File $runPs1 -Page $p | Out-Null
+    $code = $LASTEXITCODE
+    $txt = Get-Content (Join-Path $PSScriptRoot '_last-run.txt') -Raw -Encoding UTF8
+    $sum = (($txt -split "`n") | Where-Object { $_ -match '^SUMMARY' }) -join ''
+    Write-Host ("{0,-14} exit={1}  {2}" -f $p, $code, $sum)
+    if ($code -ne 0) { $bad++ }
+}
+
+# field table in docs/api.md vs REC_FIELDS in js/core.js
+$apiPath = Join-Path (Join-Path $gameRoot 'docs') 'api.md'
+$corePath = Join-Path (Join-Path $gameRoot 'js') 'core.js'
+$api = Get-Content $apiPath -Raw -Encoding UTF8
+$core = Get-Content $corePath -Raw -Encoding UTF8
+
+$docFields = @()
+$m1 = [regex]::Matches($api, '\|\s*`([A-Za-z]+)`\s*\|\s*(int|number|boolean|string)\s*\|')
+foreach ($m in $m1) { $docFields += $m.Groups[1].Value }
+$coreFields = @()
+$m2 = [regex]::Matches($core, "\[\s*'([A-Za-z]+)'\s*,\s*'(int|num)'")
+foreach ($m in $m2) { $coreFields += $m.Groups[1].Value }
+
+$docSorted = ($docFields | Sort-Object) -join ','
+$coreSorted = ($coreFields | Sort-Object) -join ','
+if ($docSorted -ne $coreSorted) {
+    Write-Host ("FIELDS doc=[{0}] core=[{1}]" -f $docSorted, $coreSorted)
+    $bad++
+} else {
+    Write-Host ("FIELDS OK ({0})" -f $docSorted)
+}
+
+if ($bad -gt 0) {
+    Write-Host ("GATE FAIL ({0} checks failed)" -f $bad)
+    exit 1
+}
+Write-Host "GATE PASS"
+exit 0

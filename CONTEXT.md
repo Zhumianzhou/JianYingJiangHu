@@ -49,6 +49,7 @@
 - **工具只读**：`tools/game-tool.js` 只允许读状态与摘要，不允许改状态、注入按键、读原始存储键、读项目外路径。
 - **无头环境用 `step()`**：`JY.api.step(dt)` 是测试钩子，手动推进一帧，正常游戏不调用。
 - **启动说明以 `docs/start.md` 为准**：安装 / 配置 / 启动 / 停止四步；首屏按钮是「入 江 湖」。
+- **提交前跑门禁**：`powershell -ExecutionPolicy Bypass -File tests\gate.ps1`，四套测试（smoke / contract / tool / regress）全绿且 `docs/api.md` 字段表与 `core.js` 校验表一致才放行。
 
 ## 不做
 
