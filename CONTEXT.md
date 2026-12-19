@@ -1,7 +1,7 @@
 # CONTEXT · 剑影江湖
 
 > 给接手的助手或未来的自己看。只看这一份就能知道这个项目要做什么、做到哪、哪些不能动。
-> 更新日期：2026-12-10
+> 更新日期：2026-12-19
 
 ## 目标
 
@@ -48,6 +48,7 @@
 - **测试以约定编写**：`tests/contract.html` 依据 `docs/api.md`，不依据现有代码；实现与文档冲突时改实现。
 - **工具只读**：`tools/game-tool.js` 只允许读状态与摘要，不允许改状态、注入按键、读原始存储键、读项目外路径。
 - **无头环境用 `step()`**：`JY.api.step(dt)` 是测试钩子，手动推进一帧，正常游戏不调用。
+- **提交前跑门禁**：`powershell -ExecutionPolicy Bypass -File tests\gate.ps1`，四套测试（smoke / contract / tool / regress）全绿且 `docs/api.md` 字段表与 `core.js` 校验表一致才放行。
 
 ## 不做
 
