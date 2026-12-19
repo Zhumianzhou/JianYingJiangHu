@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>regress</title></head>
+<body>
+<pre id="out">running</pre>
+<iframe id="f" src="../index.html" style="width:480px;height:320px"></iframe>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  var lines = [];
+  function put(s) { lines.push(s); out.textContent = lines.join('\n'); }
+  function ok(id, cond, detail) { put('CASE|' + id + '|' + (cond ? 'PASS' : 'FAIL') + '|' + detail); return !!cond; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var f = document.getElementById('f');
+  var w = f.contentWindow;
+
+  function stubAudio(J) {
+    J.Audio.init = function () {};
+    J.Audio.startBgm = function () {};
+    J.Audio.stopBgm = function () {};
+    J.Audio.sfx = function () {};
+  }
+  function throwOnWrite() {
+    var e = new Error('quota exceeded');
+    e.name = 'QuotaExceededError';
+    var orig = w.localStorage.setItem;
+    Object.defineProperty(w.localStorage, 'setItem', {
+      configurable: true, writable: true,
+      value: function () { throw e; }
+    });
+    return function () {
+      Object.defineProperty(w.localStorage, 'setItem', {
+        configurable: true, writable: true, value: orig
+      });
+    };
+  }
+  function makeEnemy(J, type, x, y) {
+    var d = J.ENEMIES[type];
+    return {
+      type: type, def: d, x: x, y: y, w: d.w, h: d.h, hp: d.hp, maxHp: d.hp,
+      vx: 0, vy: 0, dir: -1, state: 'idle', t: 0,
+      flash: 0, hit: 0, anim: 0, home: x, onGround: false, dying: false, deadT: 0
+    };
+  }
+
+  async function run() {
+    try {
+      for (var i = 0; i < 60; i++) {
+        if (w.JY && w.JY.api && w.JY.Save) break;
+        await wait(100);
+      }
+      if (!w.JY || !w.JY.api) { ok('R0', false, '游戏未在 6 秒内启动'); return finish(); }
+      stubAudio(w.JY);
+
+      var api = w.JY.api, G = api.G, J = w.JY;
+      w.JY.Save.data = { top: [], ach: {}, plays: 0, coins: 0, best: 0, audio: true, bgm: true };
+      try { w.localStorage.removeItem('jyjh_save_v1'); } catch (e) {}
+
+      /* ---- T1 首页 ---- */
+      var ov = w.document.getElementById('overlay');
+      var ovTxt = ov ? ov.innerText : '';
+      ok('T1', G.state === 'menu' && ovTxt.length > 0 && !!w.document.querySelector('canvas'),
+        'state=' + G.state + ' canvas=' + !!w.document.querySelector('canvas') + ' 面板字=' + ovTxt.length);
+
+      /* ---- T2 开始 ---- */
+      api.start();
+      await wait(80);
+      ok('T2', G.state === 'intro' && G.layer === 1 && G.hp === api.stats.maxHp && G.coins === 0 && G.kills === 0,
+        'state=' + G.state + ' layer=' + G.layer + ' hp=' + G.hp + '/' + api.stats.maxHp + ' coins=' + G.coins);
+      api.begin();
+      await wait(60);
+      ok('T2b', G.state === 'play', 'state=' + G.state);
+
+      /* ---- T3 位移与松手停住 ---- */
+      api.dbg.enemies.length = 0;
+      var x0 = api.player.x;
+      api.setKey('right', true);
+      for (var n = 0; n < 15; n++) api.step(1 / 60);
+      var x1 = api.player.x;
+      api.setKey('right', false);
+      for (var n3 = 0; n3 < 20; n3++) api.step(1 / 60);
+      var x2 = api.player.x;
+      for (var n4 = 0; n4 < 10; n4++) api.step(1 / 60);
+      var x3 = api.player.x;
+      ok('T3', x1 - x0 > 5 && api.player.vx === 0 && Math.abs(x3 - x2) < 0.01,
+        '按住右 0.25s 位移 ' + (x1 - x0).toFixed(1) + ' px，松手后滑行 ' + (x2 - x1).toFixed(1) + ' px 停住（vx=' + api.player.vx + '）');
+
+      /* ---- T4 前方挥砍命中敌人 ---- */
+      api.start();
+      await wait(60);
+      api.begin();
+      await wait(60);
+      var en = api.dbg.enemies;
+      en.length = 0;
+      api.player.facing = 1;
+      var e1 = makeEnemy(J, 'dao', api.player.x + 46, api.player.y);
+      en.push(e1);
+      var hpBefore = e1.hp;
+      api.swing();
+      for (var k = 0; k < 45; k++) api.step(1 / 60);
+      ok('T4', e1.hp < hpBefore, '刀客 hp ' + hpBefore + ' -> ' + e1.hp);
+      en.length = 0;
+
+      /* ---- T5 气血归零 → 结算 ---- */
+      api.start();
+      await wait(60);
+      api.begin();
+      await wait(60);
+      G.hp = 1;
+      var e2 = makeEnemy(J, 'dao', api.player.x, api.player.y);
+      api.dbg.enemies.push(e2);
+      for (var k2 = 0; k2 < 600 && G.state !== 'result'; k2++) api.step(1 / 60);
+      var ovTxt2 = (w.document.getElementById('overlay') || {}).innerText || '';
+      ok('T5', G.state === 'result' && ovTxt2.indexOf('力竭') >= 0,
+        'state=' + G.state + ' 面板含力竭=' + (ovTxt2.indexOf('力竭') >= 0) + ' hp=' + G.hp);
+      var rec = (J.Save.data.top || [])[0] || null;
+      ok('T5b', !!rec && rec.r === J.rankOf(rec.s).name,
+        '榜单 ' + (rec ? rec.s + '/' + rec.r : 'null') + ' 期望段位=' + (rec ? J.rankOf(rec.s).name : 'n/a'));
+
+      /* ---- T6 存储写失败 → 提示并回滚 ---- */
+      var plays0 = J.Save.data.plays, top0 = J.Save.data.top.length;
+      var restore = throwOnWrite();
+      api.start();
+      await wait(60);
+      api.begin();
+      await wait(60);
+      api.abort();
+      await wait(120);
+      var ovTxt3 = (w.document.getElementById('overlay') || {}).innerText || '';
+      ok('T6', ovTxt3.indexOf('未能保存') >= 0, '结算面板含未能保存=' + (ovTxt3.indexOf('未能保存') >= 0));
+      ok('T6b', J.Save.data.plays === plays0 && J.Save.data.top.length === top0,
+        'plays ' + plays0 + '->' + J.Save.data.plays + ' top ' + top0 + '->' + J.Save.data.top.length);
+      restore();
+
+      /* ---- T7 重开后清零 ---- */
+      api.start();
+      await wait(60);
+      api.begin();
+      await wait(60);
+      ok('T7', G.layer === 1 && G.coins === 0 && G.kills === 0 && G.score === 0 && G.hp === api.stats.maxHp,
+        'layer=' + G.layer + ' coins=' + G.coins + ' kills=' + G.kills + ' score=' + G.score + ' hp=' + G.hp);
+      api.abort();
+      await wait(80);
+    } catch (e) {
+      ok('R9', false, '异常 ' + (e && e.name) + ': ' + (e && e.message));
+    }
+    finish();
+  }
+
+  function finish() {
+    var p = 0, f2 = 0;
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].indexOf('|PASS|') > 0) p++;
+      if (lines[i].indexOf('|FAIL|') > 0) f2++;
+    }
+    put('SUMMARY|pass=' + p + '|fail=' + f2);
+  }
+
+  run();
+})();
+</script>
+</body>
+</html>
