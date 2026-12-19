@@ -32,6 +32,12 @@ foreach ($m in $m1) { $docFields += $m.Groups[1].Value }
 $coreFields = @()
 $m2 = [regex]::Matches($core, "\[\s*'([A-Za-z]+)'\s*,\s*'(int|num)'")
 foreach ($m in $m2) { $coreFields += $m.Groups[1].Value }
+# win / rank are validated outside REC_FIELDS inside checkRec()
+$m3 = [regex]::Matches($core, "rec\.([A-Za-z]+)")
+foreach ($m in $m3) {
+    $f = $m.Groups[1].Value
+    if ($coreFields -notcontains $f) { $coreFields += $f }
+}
 
 $docSorted = ($docFields | Sort-Object) -join ','
 $coreSorted = ($coreFields | Sort-Object) -join ','
