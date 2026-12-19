@@ -24,7 +24,7 @@
 - 结算总分与段位改成同一个口径（`finish()` 只算一次 `total`）
 - 存档写入失败不再静默：结算面板出红框提示，且内存态回滚，不出现"面板有、重启没"
 - 存档接口补了字段校验与三种失败码，见 `docs/api.md`
-- 三套测试：`tests/smoke.html`（主路径 + 失败路径）、`tests/contract.html`（存档契约）、`tests/tool.html`（工具边界）
+- 四套测试：`tests/smoke.html`（主路径 + 失败路径）、`tests/contract.html`（存档契约）、`tests/tool.html`（工具边界）、`tests/regress.html`（第 4 次通检 T1–T6 回归）
 - 只读工具 `tools/game-tool.js` + 边界表 `tools/boundary.js`
 
 没做 / 已知问题：

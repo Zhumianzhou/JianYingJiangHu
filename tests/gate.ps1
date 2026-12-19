@@ -12,12 +12,18 @@ $pages = @('smoke.html', 'contract.html', 'tool.html', 'regress.html')
 $bad = 0
 
 foreach ($p in $pages) {
+    $lastFile = Join-Path $PSScriptRoot '_last-run.txt'
+    if (Test-Path $lastFile) { Remove-Item $lastFile -Force -ErrorAction SilentlyContinue }
     & powershell -ExecutionPolicy Bypass -File $runPs1 -Page $p | Out-Null
     $code = $LASTEXITCODE
-    $txt = Get-Content (Join-Path $PSScriptRoot '_last-run.txt') -Raw -Encoding UTF8
-    $sum = (($txt -split "`n") | Where-Object { $_ -match '^SUMMARY' }) -join ''
+    $sum = ''
+    if (Test-Path $lastFile) {
+        $txt = Get-Content $lastFile -Raw -Encoding UTF8
+        $sum = (($txt -split "`n") | Where-Object { $_ -match '^SUMMARY' }) -join ''
+    }
     Write-Host ("{0,-14} exit={1}  {2}" -f $p, $code, $sum)
-    if ($code -ne 0) { $bad++ }
+    # pass=0 would mean the page produced no assertions at all: treat as failure
+    if ($code -ne 0 -or $sum -notmatch 'pass=([1-9][0-9]*)\|fail=0') { $bad++ }
 }
 
 # field table in docs/api.md vs REC_FIELDS in js/core.js
