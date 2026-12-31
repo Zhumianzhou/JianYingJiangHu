@@ -1577,11 +1577,14 @@
     const ctl = p.atk ? (p.atk.move || 1) : 1;
 
     if (dir !== 0) {
-      p.vx += dir * (p.onGround ? ACC_G : ACC_A) * dt * spd * ctl;
       const mx = RUN_MAX * spd * ctl;
-      if (Math.abs(p.vx) > mx && Math.sign(p.vx) === dir) {
-        /* 第三段突进会超过上限：让它缓慢回落，而不是瞬间截断 */
+      /* 突进 / 蹬墙带来的超速：不再加速，只按 700/s 缓慢回落 */
+      if (Math.sign(p.vx) === dir && Math.abs(p.vx) > mx) {
         p.vx -= dir * Math.min(Math.abs(p.vx) - mx, 700 * dt);
+      } else {
+        p.vx += dir * (p.onGround ? ACC_G : ACC_A) * dt * spd * ctl;
+        /* 严格封顶：常规奔跑不超过 RUN_MAX，避免按住方向键时速度无限累积 */
+        if (p.vx * dir > mx) p.vx = dir * mx;
       }
     } else {
       const fr = (p.onGround ? FRIC_G : FRIC_A) * dt;
