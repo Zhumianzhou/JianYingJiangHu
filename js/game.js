@@ -8,7 +8,7 @@
 
   /* 物理 */
   const GRAVITY = 1900, MAX_FALL = 900;
-  const RUN_MAX = 300, ACC_G = 2600, ACC_A = 1800, FRIC_G = 3000, FRIC_A = 700;
+  const RUN_MAX = 240, ACC_G = 2600, ACC_A = 1800, FRIC_G = 3000, FRIC_A = 700;
   const JUMP_V = -700, DJUMP_V = -640;
   const WALL_SLIDE = 130, WJ_VY = -660, WJ_VX = 320, WJ_LOCK = .16;
   const COYOTE = .1, BUFFER = .12;
