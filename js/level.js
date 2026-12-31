@@ -173,13 +173,7 @@
       x += len;
     };
 
-    const fRoller = () => {
-      const len = 10 + Math.floor(rng() * 4);
-      ground(x, x + len - 1, y);
-      set(x + 2, y - 1, 'L');
-      x += len;
-    };
-
+    /* 滚木（L）已从关卡生成中移除，保留 fRocks 等其余机关 */
     const fRocks = () => {
       const len = 10 + Math.floor(rng() * 4);
       ground(x, x + len - 1, y);
@@ -202,7 +196,6 @@
       { w: .8 + diff * .7, fn: fShaft, id: 'shaft' },
       { w: .6 + diff * 1.5, fn: fVent, id: 'vent' },
       { w: .4 + diff * 1.2, fn: fShooter, id: 'shoot' },
-      { w: .5 + diff * 1.0, fn: fRoller, id: 'roll' },
       { w: .5 + diff * 1.0, fn: fRocks, id: 'rock' }
     ];
 

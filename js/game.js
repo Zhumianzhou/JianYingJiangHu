@@ -8,8 +8,8 @@
 
   /* 物理 */
   const GRAVITY = 1900, MAX_FALL = 900;
-  const RUN_MAX = 200, ACC_G = 2600, ACC_A = 1800, FRIC_G = 3000, FRIC_A = 700;
-  const JUMP_V = -700, DJUMP_V = -640;
+  const RUN_MAX = 220, ACC_G = 2600, ACC_A = 1800, FRIC_G = 3000, FRIC_A = 700;
+  const JUMP_V = -630, DJUMP_V = -560;
   const WALL_SLIDE = 130, WJ_VY = -660, WJ_VX = 320, WJ_LOCK = .16;
   const COYOTE = .1, BUFFER = .12;
 
@@ -1013,17 +1013,27 @@
           break;
         }
         case 'shield': {
-          /* 盾卫转身有 0.85 秒冷却：不会瞬间跟着玩家换向，背身时可以从背后砍 */
-          e.turnT = Math.max(0, (e.turnT || 0) - dt);
+          /* 盾卫转身需要 2 秒：玩家绕到背后后它会先举盾停顿，不会时刻保持正对玩家 */
+          if (e.turnT === undefined) { e.turnT = 0; e.turnTo = e.dir; }
+          e.turnT = Math.max(0, e.turnT - dt);
+          if (e.turnT <= 0 && e.turnTo !== e.dir) e.dir = e.turnTo;
           if (dist < 220 && e.hit <= 0) {
             const want = pcx < e.x ? -1 : 1;
-            if (want !== e.dir && e.turnT <= 0) { e.dir = want; e.turnT = .85; }
-            e.vx = e.dir * d.speed;
+            if (want !== e.dir) {
+              /* 背后来人：重新计时 2 秒再转身，期间原地举盾 */
+              if (want !== e.turnTo) { e.turnTo = want; e.turnT = 2; }
+              e.vx *= .8;
+            } else {
+              e.turnT = 0; e.turnTo = e.dir;
+              e.vx = e.dir * d.speed;
+            }
           } else e.vx *= .85;
           const before = e.x;
           if (moveX(e, e.vx * dt)) e.dir *= -1;
-          const fx = e.dir > 0 ? e.x + e.w + 3 : e.x - 3;
-          if (!isSolid(Math.floor(fx / TILE), Math.floor((e.y + e.h + 4) / TILE))) { e.dir *= -1; e.x = before; }
+          if (Math.abs(e.vx) > 1) {
+            const fx = e.dir > 0 ? e.x + e.w + 3 : e.x - 3;
+            if (!isSolid(Math.floor(fx / TILE), Math.floor((e.y + e.h + 4) / TILE))) { e.dir *= -1; e.x = before; }
+          }
           break;
         }
         case 'cast': {
