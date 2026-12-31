@@ -606,7 +606,7 @@
       a.hit.add(e);
       let dmg = baseDmg();
       if (e === boss) dmg = Math.max(1, Math.round(dmg * .8));
-      hurtEnemy(e, dmg, a.kind === 'h' ? a.dir * a.knock : 0, 'slash', aim, at);
+      hurtEnemy(e, dmg, (a.kind === 'h' ? a.dir : p.facing) * a.knock, 'slash', aim, at);
       G.combo++;
       G.comboT = 2.4;
       if (G.combo > G.maxCombo) G.maxCombo = G.combo;
@@ -722,8 +722,9 @@
     }
     e.hp -= dmg;
     e.flash = .14;
-    e.hit = .16;
-    e.vx = knock * .6;
+    e.hit = .22;
+    /* 击退：普通敌人吃满，BOSS 只轻微受力 */
+    e.vx = knock * (e === boss ? .22 : 1.15);
     if (e !== boss) {
       const ay = hasAim ? Math.sin(aim) : 0;
       /* 向上挥砍把目标挑飞，横向挥砍保持原来的浮空手感 */
@@ -982,12 +983,17 @@
       if (e.dying) { e.deadT -= dt; continue; }
       e.anim += dt * 6;
       if (e.flash > 0) e.flash -= dt;
-      if (e.hit > 0) { e.hit -= dt; e.vx *= .9; }
+      if (e.hit > 0) e.hit -= dt;
       const d = e.def;
       const dist = Math.abs(pcx - (e.x + e.w / 2));
       const dy = Math.abs(pcy - (e.y + e.h / 2));
 
-      switch (d.ai) {
+      if (e.hit > 0) {
+        /* 受击硬直：暂停 AI，沿击退方向滑行并按指数衰减，让击退看得见 */
+        e.vx *= Math.pow(.03, dt);
+        const before = e.x;
+        if (moveX(e, e.vx * dt)) { e.x = before; e.vx = 0; }
+      } else switch (d.ai) {
         case 'walk':
         case 'elite': {
           const sp = d.speed * (d.ai === 'elite' && e.hp < e.maxHp / 2 ? 1.4 : 1);
@@ -1037,33 +1043,45 @@
           break;
         }
         case 'cast': {
-          if (dist < 400) {
-            e.dir = pcx < e.x ? -1 : 1;
-            if (dist > 120) e.vx = -e.dir * d.speed * .5; else e.vx *= .8;
-            moveX(e, e.vx * dt);
+          /* 抬手蓄力：0.55 秒定身、朝向锁定，蓄满才放出符弹（可预判、可走位躲） */
+          if (e.state === 'wind') {
             e.t -= dt;
             if (e.t <= 0) {
-              e.t = 2.3;
+              e.state = 'idle'; e.t = 2.3;
               shots.push({
                 x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * 210, vy: -40,
                 w: 16, h: 16, dmg: d.dmg, friendly: false, life: 3, rot: 0, kind: 'fu'
               });
               NS.Audio.sfx('cast');
             }
+            break;
           }
+          if (dist < 400) {
+            e.dir = pcx < e.x ? -1 : 1;
+            if (dist > 120) e.vx = -e.dir * d.speed * .5; else e.vx *= .8;
+            moveX(e, e.vx * dt);
+            e.t -= dt;
+            if (e.t <= 0) { e.state = 'wind'; e.t = .55; }
+          } else e.vx *= .85;
           break;
         }
         case 'archer': {
+          /* 拉弓蓄势：0.5 秒定身、朝向锁定，蓄满才射箭 */
+          if (e.state === 'wind') {
+            e.t -= dt;
+            if (e.t <= 0) {
+              e.state = 'idle'; e.t = 1.9;
+              shots.push({
+                x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * 430, vy: 0,
+                w: 18, h: 6, dmg: d.dmg, friendly: false, life: 2.4, rot: 0, kind: 'arrow'
+              });
+              NS.Audio.sfx('bow');
+            }
+            break;
+          }
           e.dir = pcx < e.x ? -1 : 1;
           e.t -= dt;
-          if (dist < 420 && dy < 120 && e.t <= 0) {
-            e.t = 1.9;
-            shots.push({
-              x: e.x + e.w / 2, y: e.y + e.h / 2, vx: e.dir * 430, vy: 0,
-              w: 18, h: 6, dmg: d.dmg, friendly: false, life: 2.4, rot: 0, kind: 'arrow'
-            });
-            NS.Audio.sfx('bow');
-          }
+          if (dist < 420 && dy < 120 && e.t <= 0) { e.state = 'wind'; e.t = .5; }
           break;
         }
         case 'brute': {
@@ -1123,8 +1141,8 @@
         continue;
       }
 
-      /* 接触伤害 */
-      if (player.inv <= 0 && overlap(player, e)) hurtPlayer(d.dmg, e.x + e.w / 2);
+      /* 接触伤害（受击硬直中的敌人不造成接触伤害） */
+      if (e.hit <= 0 && player.inv <= 0 && overlap(player, e)) hurtPlayer(d.dmg, e.x + e.w / 2);
     }
   }
 
@@ -2114,12 +2132,43 @@
         rr(g, e.dir < 0 ? e.x - 6 : e.x + e.w - 4, e.y + 6, 10, e.h - 12, 3); g.fill();
       } else if (e.type === 'fu') {                            // 符师
         g.fillStyle = body; rr(g, e.x, e.y, e.w, e.h, 8); g.fill();
-        g.fillStyle = '#e8dcc0'; g.fillRect(cx - 6, e.y - 10, 12, 14);
-        g.fillStyle = '#c8202c'; g.fillRect(cx - 3, e.y - 7, 6, 8);
+        const wind = e.state === 'wind';
+        const k = wind ? 1 - Math.max(0, e.t) / .55 : 0;
+        const hx = wind ? cx + e.dir * 14 : cx;         // 蓄力时符纸抬到举起的手上
+        const hy = wind ? e.y - 20 - k * 4 : e.y - 10;
+        if (wind) {                                      // 抬起的手臂
+          g.strokeStyle = '#e8dcc0'; g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(cx + e.dir * 7, e.y + 12); g.lineTo(hx, hy + 8); g.stroke();
+          g.lineCap = 'butt';
+        }
+        g.fillStyle = wind ? '#fff1cf' : '#e8dcc0'; g.fillRect(hx - 6, hy, 12, 14);
+        g.fillStyle = '#c8202c'; g.fillRect(hx - 3, hy + 3, 6, 8);
+        if (wind) {                                      // 蓄力光环：随抬手进度收拢
+          g.strokeStyle = 'rgba(200,32,44,.9)'; g.lineWidth = 2;
+          g.beginPath(); g.arc(hx, hy + 7, 12 + (1 - k) * 14, 0, 6.2832 * k + .3); g.stroke();
+          g.fillStyle = 'rgba(255,214,120,.28)';
+          g.beginPath(); g.arc(hx, hy + 7, 9 * k, 0, 6.2832); g.fill();
+        }
       } else if (e.type === 'gong') {                          // 弓手
         g.fillStyle = body; rr(g, e.x, e.y, e.w, e.h, 8); g.fill();
         g.strokeStyle = '#8a5c33'; g.lineWidth = 3;
         g.beginPath(); g.arc(cx + e.dir * 8, e.y + 14, 12, -1.2, 1.2); g.stroke();
+        if (e.state === 'wind') {                            // 拉弓蓄势：弓弦拉满 + 红色瞄准线
+          const k = 1 - Math.max(0, e.t) / .5;
+          g.save();
+          g.globalAlpha = .3 + .7 * k;
+          g.strokeStyle = '#ff5d73'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(cx + e.dir * 18, e.y + 14); g.lineTo(cx + e.dir * 78, e.y + 14); g.stroke();
+          g.strokeStyle = '#e8dcc0'; g.lineWidth = 2;
+          g.beginPath();
+          g.moveTo(cx + e.dir * 12, e.y + 2);
+          g.lineTo(cx + e.dir * (2 - k * 8), e.y + 14);
+          g.lineTo(cx + e.dir * 12, e.y + 26);
+          g.stroke();
+          g.strokeStyle = '#cfd8e6'; g.lineWidth = 2;
+          g.beginPath(); g.moveTo(cx + e.dir * (2 - k * 8), e.y + 14); g.lineTo(cx + e.dir * 30, e.y + 14); g.stroke();
+          g.restore();
+        }
       } else if (e.type === 'elite') {                         // 刀王
         g.fillStyle = body; rr(g, e.x, e.y, e.w, e.h, 9); g.fill();
         g.fillStyle = '#e8b44a'; g.fillRect(e.x + 3, e.y + 4, e.w - 6, 5);
